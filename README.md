@@ -20,13 +20,13 @@ Gather is a full-stack event discovery and ticket booking app. Browse upcoming e
 - View personal bookings and cancel a confirmed booking before the event starts. Cancellation returns its seats to inventory.
 - Admin-only event creation, editing, deletion, and seat additions.
 - Unique event codes, input validation, clear API errors, responsive layouts, and mobile-friendly booking controls.
-- Admin registration is an explicit option. Local development can allow key-free admin signup with `ALLOW_PUBLIC_ADMIN_REGISTRATION=true`; the API only honors this setting in development/test environments. Production always requires the private `ADMIN_REGISTRATION_KEY`. Regular registrations never receive admin privileges.
+- Admin registration is an explicit option. Running the backend with `npm run dev` allows key-free admin signup locally. The API only honors this in development/test environments; production always requires the private `ADMIN_REGISTRATION_KEY`. Regular registrations never receive admin privileges.
 
 ## Run locally
 
 Requirements: Node.js 20.19 or later, npm, and a running MongoDB server.
 
-1. Copy `backend/.env.example` to `backend/.env`. Set `MONGODB_URI`, a private random `JWT_SECRET`, and `ADMIN_EMAIL`/`ADMIN_PASSWORD` for the optional bootstrap account. The example sets `NODE_ENV=development` and enables key-free admin registration only there; production must set `NODE_ENV=production` and use a private `ADMIN_REGISTRATION_KEY`.
+1. Copy `backend/.env.example` to `backend/.env`. Set `MONGODB_URI`, a private random `JWT_SECRET`, and `ADMIN_EMAIL`/`ADMIN_PASSWORD` for the optional bootstrap account. `npm run dev` enables key-free admin registration in local development; production must set `NODE_ENV=production` and use a private `ADMIN_REGISTRATION_KEY`.
 2. Install and start the API:
 
    ```powershell
@@ -47,7 +47,7 @@ Requirements: Node.js 20.19 or later, npm, and a running MongoDB server.
 
    Open the Vite URL shown in the terminal (normally `http://localhost:5173`). The frontend API base defaults to `http://localhost:5000/api`; set `VITE_API_URL` in `frontend/.env` to override it.
 
-4. To register as an administrator locally, choose **Register as administrator** in the registration form. Local Vite development hides the key field; the backend permits this only with `ALLOW_PUBLIC_ADMIN_REGISTRATION=true` and a development/test `NODE_ENV`. In production, the registration form requires the backend's `ADMIN_REGISTRATION_KEY`; keep it private and share it only with trusted administrators. Regular users should leave the option unchecked.
+4. To register as an administrator locally, run the backend with `npm run dev`, then choose **Register as administrator** in the registration form. Local Vite development hides the key field. In production, the registration form requires the backend's `ADMIN_REGISTRATION_KEY`; keep it private and share it only with trusted administrators. Regular users should leave the option unchecked.
 
    Or bootstrap/update the account in `ADMIN_EMAIL` directly with the password in `ADMIN_PASSWORD`:
 

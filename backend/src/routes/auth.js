@@ -40,9 +40,7 @@ router.post("/register", async (req, res, next) => {
       return res.status(400).json({ message: "Role must be user or admin." });
     }
 
-    const localPublicAdminRegistration =
-      ["development", "test"].includes(process.env.NODE_ENV) &&
-      process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION === "true";
+    const localPublicAdminRegistration = ["development", "test"].includes(process.env.NODE_ENV);
     if (role === "admin" && !localPublicAdminRegistration) {
       const configuredKey = process.env.ADMIN_REGISTRATION_KEY;
       const supplied = typeof adminRegistrationKey === "string" ? adminRegistrationKey : "";
