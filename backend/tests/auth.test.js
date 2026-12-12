@@ -6,6 +6,8 @@ const app = require("../src/app");
 let mongoServer;
 const originalAdminRegistrationKey = process.env.ADMIN_REGISTRATION_KEY;
 const originalAdminEmail = process.env.ADMIN_EMAIL;
+const originalPublicAdminRegistration = process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION;
+const originalNodeEnv = process.env.NODE_ENV;
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
@@ -25,6 +27,16 @@ afterEach(async () => {
   } else {
     process.env.ADMIN_EMAIL = originalAdminEmail;
   }
+  if (originalPublicAdminRegistration === undefined) {
+    delete process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION;
+  } else {
+    process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION = originalPublicAdminRegistration;
+  }
+  if (originalNodeEnv === undefined) {
+    delete process.env.NODE_ENV;
+  } else {
+    process.env.NODE_ENV = originalNodeEnv;
+  }
 });
 
 afterAll(async () => {
@@ -33,7 +45,41 @@ afterAll(async () => {
 });
 
 describe("User Registration", () => {
+  test("allows key-free admin registration when explicitly enabled in development", async () => {
+    process.env.NODE_ENV = "development";
+    process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION = "true";
+    delete process.env.ADMIN_REGISTRATION_KEY;
+
+    const response = await request(app).post("/api/auth/register").send({
+      name: "Local Admin",
+      email: "local-admin@example.com",
+      password: "Password123",
+      role: "admin",
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.body.user.role).toBe("admin");
+  });
+
+  test("never allows key-free admin registration in production", async () => {
+    process.env.NODE_ENV = "production";
+    process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION = "true";
+    delete process.env.ADMIN_REGISTRATION_KEY;
+
+    const response = await request(app).post("/api/auth/register").send({
+      name: "Unprotected Admin",
+      email: "unprotected@example.com",
+      password: "Password123",
+      role: "admin",
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(await mongoose.connection.collection("users").findOne({ email: "unprotected@example.com" })).toBeNull();
+  });
+
   test("rejects admin registration when the registration key is missing or incorrect", async () => {
+    delete process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION;
+    process.env.NODE_ENV = "production";
     process.env.ADMIN_REGISTRATION_KEY = "trusted-admin-invite";
 
     const response = await request(app).post("/api/auth/register").send({
@@ -49,6 +95,8 @@ describe("User Registration", () => {
   });
 
   test("creates an administrator only when an admin role and valid registration key are supplied", async () => {
+    delete process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION;
+    process.env.NODE_ENV = "production";
     process.env.ADMIN_REGISTRATION_KEY = "trusted-admin-invite";
 
     const response = await request(app).post("/api/auth/register").send({
@@ -64,6 +112,8 @@ describe("User Registration", () => {
   });
 
   test("does not grant admin access when a regular registration includes a key", async () => {
+    delete process.env.ALLOW_PUBLIC_ADMIN_REGISTRATION;
+    process.env.NODE_ENV = "production";
     process.env.ADMIN_REGISTRATION_KEY = "trusted-admin-invite";
     process.env.ADMIN_EMAIL = "regular@example.com";
 

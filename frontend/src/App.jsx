@@ -18,6 +18,8 @@ import {
 } from 'lucide-react'
 import './App.css'
 
+const localAdminSignups = import.meta.env.DEV
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
 })
@@ -555,7 +557,7 @@ function App() {
                     />
                     <span>Register as administrator</span>
                   </label>
-                  {authForm.role === 'admin' && (
+                  {authForm.role === 'admin' && !localAdminSignups && (
                     <label>Administrator registration key
                       <input
                         type="password"
@@ -566,6 +568,9 @@ function App() {
                         placeholder="Enter your invitation key"
                       />
                     </label>
+                  )}
+                  {authForm.role === 'admin' && localAdminSignups && (
+                    <p className="admin-registration-note">Key-free admin registration is enabled for local development only.</p>
                   )}
                 </>
               )}
