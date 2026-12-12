@@ -20,13 +20,13 @@ Gather is a full-stack event discovery and ticket booking app. Browse upcoming e
 - View personal bookings and cancel a confirmed booking before the event starts. Cancellation returns its seats to inventory.
 - Admin-only event creation, editing, deletion, and seat additions.
 - Unique event codes, input validation, clear API errors, responsive layouts, and mobile-friendly booking controls.
-- Admin access is provisioned for the email configured by `ADMIN_EMAIL`; registration cannot choose an admin role.
+- Admin registration is an explicit option and requires the private `ADMIN_REGISTRATION_KEY` configured on the backend. A regular registration cannot grant itself admin privileges, even if it sends an admin key.
 
 ## Run locally
 
 Requirements: Node.js 20.19 or later, npm, and a running MongoDB server.
 
-1. Copy `backend/.env.example` to `backend/.env`. Set `MONGODB_URI`, a private random `JWT_SECRET`, and `ADMIN_EMAIL`.
+1. Copy `backend/.env.example` to `backend/.env`. Set `MONGODB_URI`, private random values for `JWT_SECRET` and `ADMIN_REGISTRATION_KEY`, and the bootstrap account's `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 2. Install and start the API:
 
    ```powershell
@@ -47,14 +47,16 @@ Requirements: Node.js 20.19 or later, npm, and a running MongoDB server.
 
    Open the Vite URL shown in the terminal (normally `http://localhost:5173`). The frontend API base defaults to `http://localhost:5000/api`; set `VITE_API_URL` in `frontend/.env` to override it.
 
-4. Create the administrator account with the credentials in `ADMIN_EMAIL` and `ADMIN_PASSWORD`:
+4. To register as an administrator, choose **Register as administrator** in the registration form and enter the backend's `ADMIN_REGISTRATION_KEY`. Keep this key private and share it only with trusted administrators. Regular users should leave the option unchecked.
+
+   Or bootstrap/update the account in `ADMIN_EMAIL` directly with the password in `ADMIN_PASSWORD`:
 
    ```powershell
    cd backend
    npm run create-admin
    ```
 
-   Alternatively, registering the exact email from `ADMIN_EMAIL` assigns the admin role to that account. Register another account to exercise customer booking flows. Administrator-only controls appear under **Manage events** after login.
+   Register a separate regular account to exercise customer booking flows. Administrator-only controls appear under **Manage events** after an administrator signs in.
 
 ## API overview
 

@@ -1,5 +1,6 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { authenticate, jwtSecret } = require("../middleware/auth");
@@ -16,7 +17,13 @@ function publicUser(user) {
 
 router.post("/register", async (req, res, next) => {
   try {
-    const { name, email, password } = req.body || {};
+    const {
+      name,
+      email,
+      password,
+      role = "user",
+      adminRegistrationKey,
+    } = req.body || {};
     if (
       typeof name !== "string" ||
       !name.trim() ||
@@ -29,14 +36,29 @@ router.post("/register", async (req, res, next) => {
         message: "A name, valid email, and password of at least 8 characters are required.",
       });
     }
+    if (!["user", "admin"].includes(role)) {
+      return res.status(400).json({ message: "Role must be user or admin." });
+    }
+
+    if (role === "admin") {
+      const configuredKey = process.env.ADMIN_REGISTRATION_KEY;
+      const supplied = typeof adminRegistrationKey === "string" ? adminRegistrationKey : "";
+      const expectedBytes = Buffer.from(configuredKey || "");
+      const suppliedBytes = Buffer.from(supplied);
+      const validKey =
+        expectedBytes.length > 0 &&
+        expectedBytes.length === suppliedBytes.length &&
+        crypto.timingSafeEqual(expectedBytes, suppliedBytes);
+      if (!validKey) {
+        return res.status(403).json({ message: "A valid administrator registration key is required." });
+      }
+    }
 
     const normalizedEmail = email.trim().toLowerCase();
     if (await User.exists({ email: normalizedEmail })) {
       return res.status(409).json({ message: "An account with this email already exists." });
     }
 
-    const role =
-      process.env.ADMIN_EMAIL?.trim().toLowerCase() === normalizedEmail ? "admin" : "user";
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,

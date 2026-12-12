@@ -504,6 +504,8 @@
 .auth-modal h2 { margin: 10px 0 8px; font-family: Georgia, serif; font-size: 28px; font-weight: 400; }
 .auth-modal > p { margin-bottom: 22px; color: #85827b; font-size: 11px; }
 .auth-modal form { display: flex; flex-direction: column; gap: 13px; }
+.auth-modal .admin-register-option { flex-direction: row; align-items: center; gap: 9px; color: #57554f; font-size: 11px; }
+.auth-modal .admin-register-option input { width: 15px; min-height: 15px; height: 15px; margin: 0; accent-color: var(--orange); }
 .auth-modal input { min-height: 43px; }
 .auth-submit { width: 100%; min-height: 44px; margin-top: 6px; }
 .auth-switch { margin-top: 19px; color: #89867f; font-size: 10px; text-align: center; }

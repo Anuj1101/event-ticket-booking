@@ -78,7 +78,13 @@ function App() {
   const [filters, setFilters] = useState({ from: '', to: '', minPrice: '', maxPrice: '' })
   const [showFilters, setShowFilters] = useState(false)
   const [authMode, setAuthMode] = useState('')
-  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' })
+  const [authForm, setAuthForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    role: 'user',
+    adminRegistrationKey: '',
+  })
   const [eventForm, setEventForm] = useState(initialEvent)
   const [editingId, setEditingId] = useState('')
   const [ticketCounts, setTicketCounts] = useState({})
@@ -167,13 +173,16 @@ function App() {
     setSaving(true)
     try {
       const path = authMode === 'register' ? '/auth/register' : '/auth/login'
-      const { data } = await api.post(path, authForm)
+      const payload = authMode === 'register'
+        ? authForm
+        : { email: authForm.email, password: authForm.password }
+      const { data } = await api.post(path, payload)
       setUser(data.user)
       setToken(data.token)
       localStorage.setItem('event-token', data.token)
       localStorage.setItem('event-user', JSON.stringify(data.user))
       setAuthMode('')
-      setAuthForm({ name: '', email: '', password: '' })
+      setAuthForm({ name: '', email: '', password: '', role: 'user', adminRegistrationKey: '' })
       notify(`Welcome${authMode === 'register' ? ' to the community' : ' back'}, ${data.user.name.split(' ')[0]}!`)
       loadEvents()
     } catch (error) {
@@ -532,6 +541,34 @@ function App() {
               {authMode === 'register' && <label>Your name<input autoComplete="name" required minLength="1" value={authForm.name} onChange={(event) => setAuthForm({ ...authForm, name: event.target.value })} placeholder="Jamie Parker" /></label>}
               <label>Email address<input type="email" autoComplete="email" required value={authForm.email} onChange={(event) => setAuthForm({ ...authForm, email: event.target.value })} placeholder="you@example.com" /></label>
               <label>Password<input type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} required minLength={authMode === 'register' ? 8 : undefined} value={authForm.password} onChange={(event) => setAuthForm({ ...authForm, password: event.target.value })} placeholder={authMode === 'register' ? 'At least 8 characters' : 'Your password'} /></label>
+              {authMode === 'register' && (
+                <>
+                  <label className="admin-register-option">
+                    <input
+                      type="checkbox"
+                      checked={authForm.role === 'admin'}
+                      onChange={(event) => setAuthForm({
+                        ...authForm,
+                        role: event.target.checked ? 'admin' : 'user',
+                        adminRegistrationKey: '',
+                      })}
+                    />
+                    <span>Register as administrator</span>
+                  </label>
+                  {authForm.role === 'admin' && (
+                    <label>Administrator registration key
+                      <input
+                        type="password"
+                        autoComplete="off"
+                        required
+                        value={authForm.adminRegistrationKey}
+                        onChange={(event) => setAuthForm({ ...authForm, adminRegistrationKey: event.target.value })}
+                        placeholder="Enter your invitation key"
+                      />
+                    </label>
+                  )}
+                </>
+              )}
               <button className="button button-dark auth-submit" disabled={saving}>{saving ? 'One moment...' : authMode === 'register' ? 'Create account' : 'Log in'} <ArrowRight size={16} /></button>
             </form>
             <div className="auth-switch">{authMode === 'register' ? 'Already have an account?' : 'New around here?'} <button onClick={() => setAuthMode(authMode === 'register' ? 'login' : 'register')}>{authMode === 'register' ? 'Log in' : 'Create an account'}</button></div>
