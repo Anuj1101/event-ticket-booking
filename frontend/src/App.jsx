@@ -57,6 +57,10 @@ function dateTimeLocal(value) {
   return date.toISOString().slice(0, 16)
 }
 
+function hasStarted(value) {
+  return new Date(value).getTime() <= Date.now()
+}
+
 function App() {
   const [user, setUser] = useState(() => {
     try {
@@ -192,6 +196,10 @@ function App() {
   async function bookEvent(eventItem) {
     if (!token) {
       setAuthMode('login')
+      return
+    }
+    if (hasStarted(eventItem.date)) {
+      notify('This event has already started.', 'error')
       return
     }
     const tickets = Number(ticketCounts[eventItem._id] ?? 1)
@@ -418,9 +426,9 @@ function App() {
                     <div className="featured-bottom">
                       <div><strong>{formatPrice(featured.price)}</strong><span> / person</span></div>
                       <div className="book-controls">
-                        <input className="ticket-input" aria-label={`Tickets for ${featured.name}`} type="number" min="1" max={featured.seatsAvailable} step="1" disabled={featured.seatsAvailable < 1} value={ticketCounts[featured._id] ?? 1} onChange={(event) => setTicketCounts({ ...ticketCounts, [featured._id]: event.target.value })} />
-                        <button className="button button-orange" disabled={featured.seatsAvailable < 1 || saving} onClick={() => bookEvent(featured)}>
-                          {featured.seatsAvailable ? 'Book a spot' : 'Sold out'} <ArrowRight size={15} />
+                        <input className="ticket-input" aria-label={`Tickets for ${featured.name}`} type="number" min="1" max={featured.seatsAvailable} step="1" disabled={featured.seatsAvailable < 1 || hasStarted(featured.date)} value={ticketCounts[featured._id] ?? 1} onChange={(event) => setTicketCounts({ ...ticketCounts, [featured._id]: event.target.value })} />
+                        <button className="button button-orange" disabled={featured.seatsAvailable < 1 || hasStarted(featured.date) || saving} onClick={() => bookEvent(featured)}>
+                          {featured.seatsAvailable < 1 ? 'Sold out' : hasStarted(featured.date) ? 'Event started' : 'Book a spot'} <ArrowRight size={15} />
                         </button>
                       </div>
                     </div>
@@ -444,9 +452,9 @@ function App() {
                         <div className="card-footer">
                           <span><strong>{formatPrice(eventItem.price)}</strong><small> / person</small></span>
                           <div className="card-book-controls">
-                            <input className="card-ticket-count" aria-label={`Number of tickets for ${eventItem.name}`} type="number" min="1" max={eventItem.seatsAvailable} step="1" disabled={eventItem.seatsAvailable < 1} value={ticketCounts[eventItem._id] ?? 1} onChange={(event) => setTicketCounts({ ...ticketCounts, [eventItem._id]: event.target.value })} />
-                            <button aria-label={`Book ${eventItem.name}`} disabled={eventItem.seatsAvailable < 1 || saving} onClick={() => bookEvent(eventItem)}>
-                              {eventItem.seatsAvailable ? <ArrowRight size={17} /> : 'Sold out'}
+                            <input className="card-ticket-count" aria-label={`Number of tickets for ${eventItem.name}`} type="number" min="1" max={eventItem.seatsAvailable} step="1" disabled={eventItem.seatsAvailable < 1 || hasStarted(eventItem.date)} value={ticketCounts[eventItem._id] ?? 1} onChange={(event) => setTicketCounts({ ...ticketCounts, [eventItem._id]: event.target.value })} />
+                            <button aria-label={`Book ${eventItem.name}`} disabled={eventItem.seatsAvailable < 1 || hasStarted(eventItem.date) || saving} onClick={() => bookEvent(eventItem)}>
+                              {eventItem.seatsAvailable < 1 ? 'Sold out' : hasStarted(eventItem.date) ? 'Started' : <ArrowRight size={17} />}
                             </button>
                           </div>
                         </div>
@@ -474,7 +482,7 @@ function App() {
                     <div className="booking-date"><strong>{booking.event ? formatDate(booking.event.date, { month: 'short', day: '2-digit' }).split(' ')[1] : '—'}</strong><span>{booking.event ? formatDate(booking.event.date, { month: 'short' }).split(' ')[0] : 'Event'}</span></div>
                     <div className="booking-info"><div className="booking-status"><span className={`status-dot ${booking.status}`} />{booking.status}</div><h3>{booking.event?.name || 'Event unavailable'}</h3><p><MapPin size={14} />{booking.event?.venue || 'Venue unavailable'}<span className="booking-separator">·</span><TicketCheck size={14} />{booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'}</p></div>
                     <div className="booking-price"><strong>{formatPrice(booking.totalPrice)}</strong><span>Booked {formatDate(booking.createdAt, { month: 'short', day: 'numeric' })}</span></div>
-                    {booking.status === 'confirmed' && booking.event?.date > new Date().toISOString() ? <button className="button button-outline cancel-button" disabled={saving} onClick={() => cancelBooking(booking._id)}>Cancel booking</button> : <span className="booking-complete">{booking.status === 'cancelled' ? 'Cancelled' : 'Event passed'}</span>}
+                    {booking.status === 'confirmed' && booking.event && !hasStarted(booking.event.date) ? <button className="button button-outline cancel-button" disabled={saving} onClick={() => cancelBooking(booking._id)}>Cancel booking</button> : <span className="booking-complete">{booking.status === 'cancelled' ? 'Cancelled' : 'Event passed'}</span>}
                   </article>
                 ))}
               </div>
