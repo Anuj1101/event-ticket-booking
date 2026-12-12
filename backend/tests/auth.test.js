@@ -141,6 +141,33 @@ describe("User Registration", () => {
     expect(response.statusCode).toBe(409);
   });
 
+  test("logs in with valid credentials and returns a token", async () => {
+    const user = {
+      name: "Anuj",
+      email: "anuj@gmail.com",
+      password: "Password123",
+    };
+    await request(app).post("/api/auth/register").send(user);
+
+    const response = await request(app).post("/api/auth/login").send({
+      email: user.email,
+      password: user.password,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.user.email).toBe(user.email);
+    expect(response.body.token).toEqual(expect.any(String));
+  });
+
+  test("rejects incorrect login credentials", async () => {
+    const response = await request(app).post("/api/auth/login").send({
+      email: "missing@example.com",
+      password: "WrongPassword",
+    });
+
+    expect(response.statusCode).toBe(401);
+  });
+
   test("should reject missing name", async () => {
     const response = await request(app).post("/api/auth/register").send({
       email: "anuj@gmail.com",

@@ -10,6 +10,7 @@ let mongoServer;
 let userToken;
 let adminToken;
 let event;
+let userId;
 
 const futureDate = (days = 30) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
@@ -32,6 +33,7 @@ beforeEach(async () => {
     password: "hashed-password",
     role: "admin",
   });
+  userId = user.id;
   const jwt = require("jsonwebtoken");
   const { jwtSecret } = require("../src/middleware/auth");
   userToken = jwt.sign({ sub: user.id }, jwtSecret());
@@ -94,6 +96,51 @@ describe("Event API", () => {
     expect(created.statusCode).toBe(201);
     expect(duplicate.statusCode).toBe(409);
     expect(duplicate.body.message).toMatch(/already exists|unique/i);
+  });
+
+  test("updates events and rejects a code already used by another event", async () => {
+    const otherEvent = await Event.create({
+      code: "GATHER-02",
+      name: "Sunday Market",
+      venue: "City Hall",
+      category: "festival",
+      date: futureDate(),
+      price: 10,
+      seatsAvailable: 20,
+    });
+
+    const updated = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ name: "Rooftop Live" });
+    const duplicateCode = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ code: otherEvent.code });
+
+    expect(updated.statusCode).toBe(200);
+    expect(updated.body.name).toBe("Rooftop Live");
+    expect(duplicateCode.statusCode).toBe(409);
+  });
+
+  test("deletes an event and its bookings for administrators only", async () => {
+    const booking = await Booking.create({
+      user: userId,
+      event: event._id,
+      tickets: 1,
+      totalPrice: event.price,
+    });
+    const forbidden = await request(app)
+      .delete(`/api/events/${event.id}`)
+      .set("Authorization", `Bearer ${userToken}`);
+    const deleted = await request(app)
+      .delete(`/api/events/${event.id}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(forbidden.statusCode).toBe(403);
+    expect(deleted.statusCode).toBe(204);
+    expect(await Event.findById(event.id)).toBeNull();
+    expect(await Booking.findById(booking.id)).toBeNull();
   });
 
   test("searches upcoming events by name, venue, category and price", async () => {
