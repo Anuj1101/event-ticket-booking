@@ -59,10 +59,6 @@ function dateTimeLocal(value) {
   return date.toISOString().slice(0, 16)
 }
 
-function hasStarted(value) {
-  return new Date(value).getTime() <= Date.now()
-}
-
 function App() {
   const [user, setUser] = useState(() => {
     try {
@@ -93,6 +89,7 @@ function App() {
   const [notice, setNotice] = useState({ type: '', text: '' })
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [currentTime, setCurrentTime] = useState(() => Date.now())
   const notify = useCallback((text, type = 'success') => {
     setNotice({ text, type })
     window.setTimeout(() => setNotice({ text: '', type: '' }), 4200)
@@ -101,6 +98,10 @@ function App() {
   const requestConfig = useCallback(() => (
     token ? { headers: { Authorization: `Bearer ${token}` } } : {}
   ), [token])
+
+  const hasStarted = useCallback((value) => (
+    new Date(value).getTime() <= currentTime
+  ), [currentTime])
 
   const loadEvents = useCallback(async (
     search = false,
@@ -159,6 +160,24 @@ function App() {
   useEffect(() => {
     if (token && page === 'bookings') queueMicrotask(() => loadBookings())
   }, [loadBookings, page, token])
+
+  useEffect(() => {
+    const eventStarts = [
+      ...events.map((event) => event.date),
+      ...bookings.map((booking) => booking.event?.date).filter(Boolean),
+    ]
+      .map((date) => new Date(date).getTime())
+      .filter((timestamp) => Number.isFinite(timestamp) && timestamp > currentTime)
+      .sort((left, right) => left - right)
+
+    if (!eventStarts.length) return undefined
+
+    const timer = window.setTimeout(
+      () => setCurrentTime(Date.now()),
+      Math.max(0, eventStarts[0] - Date.now()),
+    )
+    return () => window.clearTimeout(timer)
+  }, [bookings, currentTime, events])
 
   const featured = events[0]
   const activeBookings = bookings.filter((booking) => booking.status === 'confirmed')
